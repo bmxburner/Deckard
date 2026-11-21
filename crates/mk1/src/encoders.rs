@@ -131,17 +131,21 @@ pub fn clicks(before: [u8; 2], now: [u8; 2]) -> i16 {
     }
 }
 
-/// Clicks in one revolution of a knob.
+/// How much of a parameter one click asks for, in **parameter units**.
 ///
-/// **A comfort factor, not a protocol fact.** The wire counts clicks and never says how many fit in
-/// a circle; this is only how much parameter travel the app is asked for per click, and it keeps
-/// the feel the panel had before the digit model. Measuring the real detent count is a job for a
-/// marked knob and a patient hand, and nothing breaks until then.
-pub const CLICKS_PER_TURN: u32 = 256;
+/// Not a fraction of a revolution. The shared host adds an encoder's increment straight onto the
+/// value (`turn_param`: `Prop::Num(n + inc)`), which is what the MK3 and the Jam send — parameter
+/// units — so a fraction of a revolution reaching that function is a fraction of a *unit*, and a
+/// tempo knob sending `0.0625` moves 0.06 BPM a report. A quarter of a unit per click gives a
+/// revolution of the knob about 60 units: audible on TEMPO, fine on a 0..1 parameter.
+///
+/// The knobs are continuous with no detents, so this is a comfort constant, and it is the MK1's
+/// own — nothing here is read by another controller.
+pub const UNITS_PER_CLICK: f64 = 0.25;
 
-/// `clicks` (signed) as a fraction of a revolution: what one report of whole clicks asks for.
-pub fn turns_from_clicks(clicks: i32) -> f64 {
-    f64::from(clicks) / f64::from(CLICKS_PER_TURN)
+/// `clicks` (signed) as the parameter increment this controller sends: clicks × units per click.
+pub fn units_from_clicks(clicks: i32) -> f64 {
+    f64::from(clicks) * UNITS_PER_CLICK
 }
 
 /// The knob report's body starts after its id.
@@ -232,9 +236,9 @@ mod tests {
     }
 
     #[test]
-    fn a_report_asks_for_its_clicks_as_a_fraction_of_a_turn() {
-        assert_eq!(turns_from_clicks(0), 0.0);
-        assert_eq!(turns_from_clicks(i32::try_from(CLICKS_PER_TURN).unwrap()), 1.0);
-        assert_eq!(turns_from_clicks(-(i32::try_from(CLICKS_PER_TURN / 2).unwrap())), -0.5);
+    fn a_report_asks_for_its_clicks_in_parameter_units() {
+        assert_eq!(units_from_clicks(0), 0.0);
+        assert_eq!(units_from_clicks(4), 1.0, "four clicks are one parameter unit");
+        assert_eq!(units_from_clicks(-8), -2.0);
     }
 }

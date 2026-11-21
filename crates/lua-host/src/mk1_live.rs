@@ -101,7 +101,7 @@ impl Live {
                     if clicks == 0 {
                         continue;
                     }
-                    out.push(Action::Encoder { name: encoder.name, turns: encoders::turns_from_clicks(i32::from(clicks)) });
+                    out.push(Action::Encoder { name: encoder.name, turns: encoders::units_from_clicks(i32::from(clicks)) });
                 }
             }
             _ => {}
@@ -275,11 +275,7 @@ mod tests {
         assert_eq!(turned.len(), 1);
         let Action::Encoder { name, turns } = turned[0] else { panic!("not a knob: {:?}", turned[0]) };
         assert_eq!(name, "ENCODER_VOLUME");
-        assert!(
-            (turns * f64::from(encoders::CLICKS_PER_TURN) - 3.0).abs() < 1e-9,
-            "{turns} of a turn is {} clicks",
-            turns * f64::from(encoders::CLICKS_PER_TURN)
-        );
+        assert!((turns / encoders::UNITS_PER_CLICK - 3.0).abs() < 1e-9, "{turns} is {} clicks", turns / encoders::UNITS_PER_CLICK);
         assert_eq!(live.packet(device::EP_IN, &knobs(8, 6)), vec![], "standing still is no turn");
     }
 
@@ -303,7 +299,10 @@ mod tests {
         // 0xA -> 0x3 is seven back, which is what the modulo-16 fold says, and never the
         // 63 000 units a 16-bit subtraction would have reported.
         let turned = live.packet(device::EP_IN, &knobs(0, 3));
-        assert!(matches!(turned[..], [Action::Encoder { turns, .. }] if (turns + 7.0 / 256.0).abs() < 1e-9), "{turned:?}");
+        assert!(
+            matches!(turned[..], [Action::Encoder { turns, .. }] if (turns / encoders::UNITS_PER_CLICK + 7.0).abs() < 1e-9),
+            "{turned:?}"
+        );
     }
 
     #[test]
@@ -363,7 +362,7 @@ mod tests {
         for position in STEADY_TURN {
             for action in live.packet(device::EP_IN, &knobs(4, ((position >> 8) & 0xf) as u8)) {
                 let Action::Encoder { turns, .. } = action else { panic!("not a knob") };
-                clicks.push(turns * f64::from(encoders::CLICKS_PER_TURN));
+                clicks.push(turns * f64::from(encoders::UNITS_PER_CLICK));
             }
         }
         assert!(clicks.iter().filter(|by| **by > 0.0).count() > clicks.len() / 2, "the turn is mostly forward: {clicks:?}");

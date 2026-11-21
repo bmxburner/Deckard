@@ -48,8 +48,8 @@ fn main() {
 
     // The 32-byte body of the last knob report, so the next one can be compared with it.
     let mut last: Option<[u8; 32]> = None;
-    // Clicks per pair, summed: one comfortable full circle of the knob is the number the app needs,
-    // since these knobs have no detents and `CLICKS_PER_TURN` was never actually measured.
+    // Clicks per pair, summed: the probe's whole job is to give `UNITS_PER_CLICK` a measured value,
+    // since these knobs have no detents and the constant is a comfort factor until they do.
     let mut totals = [0i32; 16];
     // Whether anything has been printed since the last report, so an idle repeat is silent.
     let mut quiet = true;
@@ -94,7 +94,13 @@ fn main() {
 
             // NI's wrap, over the four nibbles this pair carries: the difference of two four-bit
             // digits, taken modulo 16. Summed, so a revolution can be counted out by hand.
-            let mut movement = 0i32;
+            // The app's own rule: both digits, compared, so the total is the app's total.
+            let was_digits = deckard_mk1::encoders::digits(&previous, pair);
+            let now_digits = deckard_mk1::encoders::digits(&body, pair);
+            let movement = match (was_digits, now_digits) {
+                (Some(a), Some(b)) => i32::from(deckard_mk1::encoders::clicks(a, b)),
+                _ => 0,
+            };
             let mut nibbles: Vec<String> = Vec::new();
             for index in low * 2..=high * 2 + 1 {
                 let shifted = |value: u8| if index % 2 == 0 { value } else { value >> 4 };
@@ -110,7 +116,7 @@ fn main() {
                 if delta < -7 {
                     delta += 16;
                 }
-                movement += delta;
+                let _ = delta;
                 nibbles.push(format!("n{index}={was:x}->{is:x}({delta:+})"));
             }
             totals[pair] += movement;
