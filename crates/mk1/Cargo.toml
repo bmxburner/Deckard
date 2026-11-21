@@ -1,0 +1,8 @@
+[package]
+name = "deckard-mk1"
+version = "0.1.0"
+edition = "2024"
+description = "Direct USB driver for the original Maschine controller (MK1): pads, knobs, buttons, LEDs, displays"
+
+[dependencies]
+nusb = "0.2.8"

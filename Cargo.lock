@@ -2247,6 +2247,7 @@ name = "deckard-lua-host"
 version = "0.1.0"
 dependencies = [
  "deckard-doc",
+ "deckard-mk1",
  "deckard-model",
  "deckard-nwl",
  "mlua",
@@ -2267,6 +2268,13 @@ name = "deckard-mikro"
 version = "0.1.0"
 dependencies = [
  "hidapi",
+]
+
+[[package]]
+name = "deckard-mk1"
+version = "0.1.0"
+dependencies = [
+ "nusb",
 ]
 
 [[package]]
