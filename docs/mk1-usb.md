@@ -2,10 +2,11 @@
 
 Measured on this unit on 2026-11-14 by a throwaway probe (`out/mk1-spike/mk1-probe.rs`,
 gitignored: `describe`, `listen`, `leds`, `banks`, `probe3`, `banks-b`, `display`, `screen`,
-`screen-swap`). **DECKARD has no MK1 driver**: it drives the MK3 (`0x1600`) and the Jam
-(`0x1500`) only, so an MK1 is dark today. `crates/mk1` holds the two halves this file
-fully specifies — the LED banks (`leds`) and the report classification (`reports`) — and the
-USB layer is what remains.
+`screen-swap`). This file is what the driver was built from: `crates/mk1` speaks the USB
+layer it specifies (`device`, `reports`), decodes buttons, knobs and pads (`controls`,
+`encoders`, `pads`), lights the measured LED slots (`leds`), and packs a page for both
+ST7529s (`screens`). `lua-host`'s `mk1-live` joins that to the controller scripts, so an
+MK1's pages and lights are driven by the same scripts the MK3's are.
 
 NI's **Maschine 2.18**, the last 2.x, does ship the MK1's controller scripts:
 `Scripts/Maschine/Maschine/`, 36 pages, chosen by `Model == "M1"`. The behaviour half is not

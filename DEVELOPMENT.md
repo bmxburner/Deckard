@@ -121,6 +121,7 @@ Run the full suite once, at the end of a branch. CI runs it on all three systems
 | `crates/surface` | `deckard-surface` | DECKARD's own controller layer: Lua pages for the MK3, the Launchpad script |
 | `crates/lua-host` | `deckard-lua-host` | Runs Maschine's own controller scripts, when the user supplies them |
 | `crates/mk3` | `deckard-mk3` | USB driver for the MK3: pads, buttons, encoders, LEDs, displays |
+| `crates/mk1` | `deckard-mk1` | USB driver for the original Maschine: pads, buttons, encoders, LEDs, displays |
 | `crates/nwl` | `deckard-nwl` | Draws Maschine's display widget trees, for the Maschine-scripts mode |
 | `crates/library` | `deckard-library` | The browser's library: NI's index (read-only) and DECKARD's own |
 | `crates/stems` | `deckard-stems` | Stem separation (Demucs v4 through demucs-rs) |
@@ -639,6 +640,15 @@ implementation of that API.
 The pads, buttons and encoders come over HID; on macOS the device is opened shared with
 NI's agent. The two 480×272 displays are driven over the bulk interface, which NI's
 NIHostIntegrationAgent claims while it runs. See [docs/mk3-usb.md](docs/mk3-usb.md).
+
+### The MK1 driver (`crates/mk1`)
+
+The original Maschine has no HID interface at all: one bulk-only interface carries
+buttons and knobs on `0x81`, pads on `0x84`, and its two 255-wide ST7529 panels as one
+510 × 64 page on `0x08` — so the crate speaks `nusb` directly and depends on nothing else here. Its encoders are relative: the crate
+keeps each knob's absolute value from the clicks. Its panel is white paper and black ink,
+the inverse of Maschine's other screens, which is why `Look::on_paper` exists. See
+[docs/mk1-usb.md](docs/mk1-usb.md).
 
 ## Roadmap
 
