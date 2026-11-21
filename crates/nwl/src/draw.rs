@@ -111,6 +111,10 @@ impl Shape {
     }
 }
 
+/// Paper (nothing drawn) and ink, as a panel shows them.
+pub const BLACK: [u8; 4] = [0, 0, 0, 255];
+pub const WHITE: [u8; 4] = [255, 255, 255, 255];
+
 /// An RGBA picture.
 #[derive(Debug, Clone)]
 pub struct Canvas {
@@ -217,6 +221,9 @@ pub struct Look {
     fonts: RefCell<HashMap<String, Option<std::rc::Rc<fontdue::Font>>>>,
     /// For characters a sheet's font hasn't (emoji in names): [`EMOJI_FONT`].
     fallback: std::cell::OnceCell<Option<std::rc::Rc<fontdue::Font>>>,
+    /// The colour the panel shows where nothing is drawn: black on Maschine's screens,
+    /// white on the MK1's — a negative panel, white paper and black ink.
+    paper: [u8; 4],
 }
 
 /// One widget's style, its properties by name.
@@ -247,6 +254,19 @@ const INHERITED: [&str; 3] = ["font-name", "font-size", "foreground-color"];
 impl Look {
     /// `res` is an `ni-res-extract` directory (`out/ni-res`); the MK3's sheet.
     pub fn mk3(res: &Path) -> Result<Look, String> {
+        Look::sheet(res, "Maschine/HW/MaschineMK3/MaschineMK3Styles.txt")
+    }
+
+    /// The MK1's sheet: the original Maschine's, which imports `MaschineClassic`'s. Its pages
+    /// are drawn for a **light** field (its `Label.Spacer3px` is white and meant to be seen), so
+    /// an MK1 render wants [`Look::on_paper`] with white paper, and its bitmaps take the paper
+    /// as what lights.
+    pub fn mk1(res: &Path) -> Result<Look, String> {
+        Look::sheet(res, "Maschine/HW/MaschineMK1/MaschineMK1Styles.txt")
+    }
+
+    /// A look from a controller's style sheet, relative to the resource roots.
+    pub fn sheet(res: &Path, sheet: &str) -> Result<Look, String> {
         let roots = [
             "maschine_nwl_resources",
             "shared_nwl_resources",
@@ -257,8 +277,8 @@ impl Look {
         .iter()
         .map(|r| res.join(r))
         .collect::<Vec<_>>();
-        let sheet = Sheet::load(&roots, "Maschine/HW/MaschineMK3/MaschineMK3Styles.txt")?;
-        Ok(Look { sheet, roots, pictures: Default::default(), fonts: Default::default(), fallback: Default::default() })
+        let sheet = Sheet::load(&roots, sheet)?;
+        Ok(Look { sheet, roots, pictures: Default::default(), fonts: Default::default(), fallback: Default::default(), paper: BLACK })
     }
 
     fn file(&self, path: &str) -> Option<PathBuf> {
@@ -266,6 +286,12 @@ impl Look {
     }
 
     /// A look with no style sheet or resources (pictures added with `add_picture` only).
+    /// The panel's paper colour, for rendering where nothing is drawn (`render`).
+    pub fn on_paper(mut self, paper: [u8; 4]) -> Look {
+        self.paper = paper;
+        self
+    }
+
     pub fn empty() -> Look {
         Look {
             sheet: Sheet::parse(""),
@@ -273,6 +299,7 @@ impl Look {
             pictures: Default::default(),
             fonts: Default::default(),
             fallback: Default::default(),
+            paper: BLACK,
         }
     }
 
@@ -344,7 +371,7 @@ impl Look {
 
     /// Draw `root` onto a `width` × `height` canvas.
     pub fn render(&self, root: &Element, width: usize, height: usize) -> Canvas {
-        let mut canvas = Canvas::new(width, height, [0, 0, 0, 255]);
+        let mut canvas = Canvas::new(width, height, self.paper);
         self.render_over(&mut canvas, root);
         canvas
     }
@@ -953,6 +980,7 @@ mod tests {
             pictures: Default::default(),
             fonts: Default::default(),
             fallback: Default::default(),
+            paper: BLACK,
         }
     }
 

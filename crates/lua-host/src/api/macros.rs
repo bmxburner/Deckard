@@ -62,6 +62,25 @@ pub fn install(lua: &Lua, impl_t: &Table) -> mlua::Result<()> {
             Ok(state(lua).borrow().control.knobs.get(pos).is_some_and(|k| k.as_ref().is_some_and(|k| k.modulated)))
         })?,
     )?;
+
+    // A page reaches the parameter cache by name (`NI.DATA.ParameterCache`) or through
+    // `StateCache:getParameterCache()`, and those are two different IMPL tables. A method
+    // registered on one is invisible to a script holding the other, whose call then falls
+    // through to a stub: `getFocusPage` answered a proxy, so the MK1's pages compared a
+    // proxy against a number and drew nothing. Mirror the tables both ways.
+    let named = methods(lua, impl_t, "NI.DATA.ParameterCache")?;
+    for (from, to) in [(&pc, &named), (&named, &pc)] {
+        let mut missing = Vec::new();
+        for pair in from.pairs::<Value, Value>() {
+            let (key, value) = pair?;
+            if to.raw_get::<Option<Value>>(key.clone())?.is_none() {
+                missing.push((key, value));
+            }
+        }
+        for (key, value) in missing {
+            to.raw_set(key, value)?;
+        }
+    }
     Ok(())
 }
 

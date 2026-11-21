@@ -156,6 +156,21 @@ pub fn install(lua: &Lua, impl_t: &Table) -> mlua::Result<()> {
         let owner = state(lua).borrow_mut().objects.intern(ObjRef::ControlKnobs);
         object(lua, ObjRef::Param { owner, name: pos.to_string() })
     })?;
+    // The parameter a page shows for knob `pos`: the pages pass the knob index (some with
+    // − 1), and the second argument's meaning is theirs alone. The MK1's Control page reads
+    // this for every knob it draws, so without it those screens stay blank. Both caches get
+    // it: `NI.DATA.ParameterCache`, which a page reaches for directly, and the instance
+    // `StateCache:getParameterCache()` answers with, which is a table of its own.
+    let generic = lua.create_function(|lua, (_this, pos, _): (Value, i64, bool)| {
+        let has = state(lua).borrow().control.knobs.get(pos.max(0) as usize).is_some_and(Option::is_some);
+        if !has {
+            return Ok(Value::Nil);
+        }
+        let owner = state(lua).borrow_mut().objects.intern(ObjRef::ControlKnobs);
+        object(lua, ObjRef::Param { owner, name: pos.max(0).to_string() })
+    })?;
+    pc.set("getGenericParameter", generic.clone())?;
+    methods(lua, impl_t, "ParameterCache")?.set("getGenericParameter", generic)?;
     set(lua, &pc, "getNumPages", |lua, _: MultiValue| Ok(state(lua).borrow().control.pages.len() as i64))?;
     set(lua, &pc, "getFocusPage", |lua, _: MultiValue| Ok(state(lua).borrow().control.page as i64))?;
     set(lua, &pc, "advanceFocusPage", move |lua, (_app, next): (Value, bool)| {
@@ -284,7 +299,7 @@ where
 }
 
 /// The Control-area knob behind a parameter proxy, if it is one.
-fn knob(lua: &Lua, p: &Value) -> Option<crate::state::ControlKnob> {
+pub(super) fn knob(lua: &Lua, p: &Value) -> Option<crate::state::ControlKnob> {
     let pos = control_pos(lua, p)?;
     state(lua).borrow().control.knobs.get(pos)?.clone()
 }

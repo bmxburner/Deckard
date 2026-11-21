@@ -10,6 +10,7 @@
 pub mod api;
 mod arranger_view;
 mod mixer_view;
+pub mod mk1_live;
 mod pattern_view;
 mod record_meter;
 mod sample_view;

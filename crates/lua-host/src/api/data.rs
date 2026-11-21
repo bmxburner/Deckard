@@ -578,7 +578,11 @@ pub fn install(lua: &Lua, impl_t: &Table) -> mlua::Result<()> {
         Ok(())
     })?;
     set_fn(lua, &p, "getValueString", |lua, this: Value| {
-        // A setting the app shows as it likes (Sampling, Note Repeat / Arp).
+        // A knob of the shown page, and a setting the app shows as it likes (Sampling, Note
+        // Repeat / Arp): the app's own text ("38.0 %", "1.20 kHz"), not the raw number.
+        if let Some(k) = super::control::knob(lua, &this) {
+            return Ok(k.text);
+        }
         if let Some(k) = super::sampling::knob(lua, &this) {
             return Ok(k.text);
         }

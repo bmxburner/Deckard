@@ -5,6 +5,7 @@ edition = "2024"
 description = "Runs Maschine's hardware-controller Lua scripts (loaded from the user's own install) against a Rust implementation of the NI.* API"
 
 [dependencies]
+deckard-mk1 = { path = "../mk1" }
 mlua = { version = "0.12", features = ["lua54", "vendored"] }
 deckard-doc = { path = "../doc" }
 deckard-model = { path = "../model" }
